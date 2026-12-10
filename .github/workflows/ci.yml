@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate root GitHub Pages hub and all 6 SVGs
+        run: |
+          node --check app.js
+          test -f index.html && test -f index.css && test -f .nojekyll
+          python -c "
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          svgs = sorted(Path('assets').glob('*.svg'))
+          assert len(svgs) == 6, f'Expected 6 SVGs, got {len(svgs)}'
+          for svg in svgs:
+              ET.parse(svg)
+          print(f'Validated {len(svgs)} SVGs and hub entry assets.')
+          "
